@@ -1,0 +1,36 @@
+{
+  "name": "pedalpoint",
+  "author": {
+    "name": "Santanu Mohapatra",
+    "url": "https://github.com/Santanu55555"
+  },
+  "private": true,
+  "scripts": {
+    "dev": "WATCHPACK_POLLING=true next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.171.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.171.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
+  }
+}

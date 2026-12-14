@@ -1,0 +1,782 @@
+html {
+  scroll-behavior: smooth;
+}
+.overFilm {
+  position: absolute;
+  inset: 0 0 auto;
+  color: white;
+  background: none;
+  border-color: #ffffff30;
+}
+.overFilm .logo svg {
+  color: var(--lime);
+}
+.overFilm .drop div,
+.overFilm nav.open,
+.tools sup {
+  color: var(--ink);
+}
+.overFilm nav:not(.open) > a:hover {
+  color: var(--lime);
+  opacity: 1;
+}
+header .logo {
+  font-size: 31px;
+}
+.overFilm .wrap {
+  height: 85px;
+}
+.hero {
+  --roll: 0;
+}
+.hero video {
+  left: 0;
+  object-position: 54% 44%;
+  transform: translateY(calc(var(--roll) * 18%))
+    scale(calc(1.02 + var(--roll) * 0.16));
+  animation: cutIn 0.65s ease-out;
+}
+@keyframes cutIn {
+  from {
+    opacity: 0.3;
+    filter: blur(8px);
+  }
+}
+.hero:after {
+  background:
+    linear-gradient(#060a0dbb, transparent 29%, transparent 62%, #040807c9),
+    linear-gradient(95deg, #080e0fc4, transparent 76%);
+}
+.heroInner {
+  height: 100svh;
+  min-height: 625px;
+  padding-block: 78px 72px;
+}
+.heroCopy {
+  transform: perspective(900px) rotateX(calc(var(--roll) * 19deg))
+    translateY(calc(var(--roll) * -7%));
+  transform-origin: bottom;
+  animation: titleIn 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes titleIn {
+  from {
+    opacity: 0.2;
+    translate: -3% 0;
+  }
+}
+.hero h1 {
+  font-size: clamp(108px, min(13.65vw, 22svh), 250px);
+  line-height: 0.81;
+  margin: 21px 0 36px -0.03em;
+  letter-spacing: -0.04em;
+}
+.hero .btn,
+.studioCopy .btn {
+  border-radius: 50px;
+  gap: 20px;
+}
+.hero .glass {
+  border-color: #ffffff90;
+  background: #1719155e;
+}
+.hero .glass:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.hero .kicker,
+.heroBottom a {
+  font-size: 11px;
+  letter-spacing: 0.17em;
+}
+.kicker i {
+  width: 26px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--lime) 0 6px,
+    transparent 6px 9px
+  );
+  height: 13px;
+}
+.heroBottom {
+  bottom: 19px;
+  border-top: 1px solid #fff4;
+  padding-top: 14px;
+}
+.filmProgress {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 12px;
+  font-weight: 800;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fffc;
+}
+.filmProgress i {
+  height: 2px;
+  background: #ffffff52;
+  width: 120px;
+}
+.filmProgress b {
+  background: var(--lime);
+  width: 33.3333%;
+  height: 2px;
+  display: block;
+  transition: transform 0.4s;
+}
+.filmProgress span {
+  color: var(--lime);
+}
+.rideSwitch {
+  position: absolute;
+  bottom: 16%;
+  right: 0;
+  display: flex;
+  gap: 11px;
+  perspective: 900px;
+}
+.rideSwitch button {
+  position: relative;
+  isolation: isolate;
+  color: white;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid #ffffff61;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: clamp(98px, 9vw, 164px);
+  aspect-ratio: 1.22;
+  padding: 10px;
+  transition: transform 0.35s;
+}
+.rideSwitch img,
+.rideSwitch button:after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.rideSwitch button:after {
+  content: "";
+  background: linear-gradient(#0002 20%, #000c);
+  z-index: -1;
+}
+.rideSwitch button[aria-pressed="true"] {
+  border: 2px solid var(--lime);
+  transform: translateY(-9px);
+  color: var(--lime);
+}
+.rideSwitch button:hover {
+  opacity: 1;
+  transform: translateY(-11px) rotateX(12deg);
+}
+.rideSwitch span,
+.turn {
+  font-weight: 800;
+  font-size: 11px;
+}
+.bikeStudio {
+  background: radial-gradient(ellipse at 65% 42%, #fff, #e0e3dd);
+  height: 155svh;
+}
+.studioStage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 560px;
+  display: grid;
+  grid-template-columns: 31% 69%;
+  align-items: center;
+}
+.studioCopy .kicker i,
+.page .kicker i {
+  background: repeating-linear-gradient(
+    90deg,
+    #619005 0 6px,
+    transparent 6px 9px
+  );
+}
+.studioCopy h2 {
+  margin: 25px 0;
+  font-size: clamp(66px, 7.5vw, 132px);
+  line-height: 0.86;
+}
+.studioCopy p {
+  max-width: 27ch;
+  color: #474b46;
+  font-size: 16px;
+  margin-bottom: 28px;
+}
+.studioCopy .btn {
+  width: fit-content;
+}
+.bikeView {
+  position: relative;
+  height: min(87svh, 51vw);
+  min-height: 390px;
+  isolation: isolate;
+}
+.bikeView img {
+  position: absolute;
+  inset: 10% 0;
+  width: 100%;
+  height: 80%;
+  border-radius: 22px;
+}
+.bikeView canvas {
+  display: block;
+  width: 100%;
+  height: calc(100% - 60px);
+  touch-action: pan-y;
+  cursor: grab;
+}
+.bikeView canvas:active {
+  cursor: grabbing;
+}
+.wheelShade {
+  position: absolute;
+  bottom: calc(10% + 48px);
+  width: 90%;
+  left: 5%;
+  height: 7%;
+  border-radius: 50%;
+  filter: blur(15px);
+  background: #252b2338;
+  z-index: -1;
+}
+.studioControls,
+.finishes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.studioControls small {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.finishes {
+  gap: 0;
+}
+.finishes button {
+  width: 43px;
+  min-height: 44px;
+}
+.finishes span {
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: block;
+  box-shadow: inset 0 2px 4px #0003;
+}
+.finishes button[aria-pressed="true"] span {
+  outline: 1.5px solid black;
+  outline-offset: 4px;
+}
+.turn {
+  min-height: 44px;
+  border: 1px solid #1c251c42;
+  border-radius: 28px;
+  padding: 0 18px;
+  margin-left: 3%;
+}
+.bikeStudio.fallback {
+  height: auto;
+}
+.fallback .studioStage {
+  height: auto;
+  padding-block: 54px;
+}
+.fallback canvas,
+.fallback .wheelShade {
+  display: none;
+}
+.collectionBanner,
+.fitImage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  background: #101510;
+  border-radius: 16px;
+  color: white;
+  padding: 2.5% 4%;
+}
+.collectionBanner img,
+.fitImage img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #000b);
+}
+.page .collectionBanner h1 {
+  margin: 0;
+}
+.page > .kicker {
+  margin-bottom: 15px;
+}
+.fitImage {
+  min-height: 156px;
+  margin-bottom: 24px;
+}
+.fitImage b {
+  display: block;
+  color: var(--lime);
+  font: italic 800 80px/1 var(--display);
+}
+.heightRange {
+  accent-color: #496706;
+  padding: 0;
+  min-height: 20px;
+  cursor: pointer;
+}
+.card .picture {
+  border-radius: 12px;
+}
+.card h4 {
+  transition: color 0.24s;
+}
+.card:hover h4 {
+  color: #425515;
+}
+.page .panel {
+  border: 1px solid #171e130a;
+}
+@media (max-width: 1000px) {
+  .rideSwitch {
+    bottom: 19%;
+  }
+  .rideSwitch button {
+    width: 85px;
+    padding: 6px;
+  }
+  .rideSwitch span {
+    font-size: 9px;
+  }
+  .studioStage {
+    grid-template-columns: 33% 67%;
+  }
+  .turn {
+    margin-left: 0;
+  }
+  .studioControls {
+    gap: 8px;
+  }
+  .overFilm .wrap {
+    height: 72px;
+  }
+}
+@media (max-width: 760px) {
+  .overFilm .wrap {
+    height: 66px;
+  }
+  .heroInner {
+    align-items: end;
+    padding-bottom: clamp(164px, 22svh, 185px);
+    min-height: 555px;
+  }
+  .hero:after {
+    background: linear-gradient(
+      #0509099e,
+      transparent 24%,
+      #020506a1 57%,
+      #040704e6
+    );
+  }
+  .hero video {
+    object-position: 57% center;
+  }
+  .hero h1 {
+    font-size: clamp(72px, min(21.6vw, 13.5svh), 126px);
+    margin: 17px 0 24px;
+  }
+  .hero .btn {
+    padding-inline: 17px;
+    gap: 10px;
+    min-height: 49px;
+  }
+  .rideSwitch {
+    left: 0;
+    bottom: 86px;
+    gap: 9px;
+  }
+  .rideSwitch button {
+    width: min(30%, 120px);
+    height: 62px;
+    padding: 7px;
+  }
+  .rideSwitch button[aria-pressed="true"] {
+    transform: translateY(-4px);
+  }
+  .rideSwitch span {
+    font-size: 10px;
+  }
+  .filmProgress {
+    display: none;
+  }
+  .heroBottom {
+    bottom: 12px;
+    padding-top: 7px;
+  }
+  .hero .kicker,
+  .heroBottom a {
+    font-size: 10px;
+  }
+  .bikeStudio {
+    height: 138svh;
+  }
+  .studioStage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 1.5vh;
+    min-height: 620px;
+  }
+  .studioCopy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .studioCopy h2 {
+    font-size: clamp(43px, 12vw, 70px);
+    margin: 16px 0;
+  }
+  .studioCopy br {
+    display: none;
+  }
+  .studioCopy p {
+    max-width: 35ch;
+    font-size: 14px;
+    margin: 0 0 18px;
+  }
+  .studioCopy .btn {
+    min-height: 46px;
+    font-size: 14px;
+  }
+  .bikeView {
+    height: clamp(285px, 47svh, 410px);
+    min-height: 0;
+  }
+  .bikeView canvas {
+    height: calc(100% - 78px);
+  }
+  .studioControls {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 16px;
+  }
+  .studioControls small {
+    grid-row: 2;
+    grid-column: 1/3;
+    text-align: center;
+  }
+  .turn {
+    padding: 0 12px;
+  }
+  .finishes button {
+    width: 37px;
+  }
+  .wheelShade {
+    bottom: 32%;
+  }
+  .collectionBanner {
+    min-height: 115px;
+  }
+  header .logo {
+    font-size: 26px;
+  }
+}
+@media (max-width: 380px) {
+  .hero .btn {
+    font-size: 12px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .hero .kicker {
+    letter-spacing: 0.1em;
+  }
+  .hero h1 {
+    font-size: 21vw;
+  }
+  header .logo {
+    font-size: 23px;
+  }
+  .rideSwitch span {
+    font-size: 9px;
+  }
+  .studioControls {
+    column-gap: 6px;
+  }
+}
+@media (max-height: 620px), (prefers-reduced-motion: reduce) {
+  .bikeStudio {
+    height: auto;
+  }
+  .studioStage {
+    position: relative;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::after {
+    animation: none !important;
+  }
+}
+
+html {
+  scroll-padding-top: 84px;
+}
+header {
+  position: sticky;
+  top: 0;
+  transition:
+    background-color 0.22s,
+    box-shadow 0.22s;
+}
+header.overFilm,
+header.floating {
+  position: fixed;
+  inset: 0 0 auto;
+}
+header.floating {
+  box-shadow: 0 2px 20px #0713000d;
+}
+.detail .picture {
+  top: 96px;
+}
+.studioStage {
+  padding-top: 68px;
+}
+.matchTitle {
+  scroll-margin-top: 15px;
+}
+.terrain {
+  padding-bottom: 0;
+}
+.terrain .under {
+  flex: none;
+}
+.terrains {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.65vw, 28px);
+}
+.terrains article {
+  position: relative;
+}
+.terrainVideo {
+  position: relative;
+  aspect-ratio: 1.25;
+  overflow: hidden;
+  background: #292d24;
+  border-radius: 14px;
+}
+.terrainVideo video {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.5s;
+}
+.terrainVideo .circle {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 2;
+  color: white;
+  background: #121710ac;
+  backdrop-filter: blur(10px);
+  width: 46px;
+  height: 46px;
+}
+.terrainVideo .circle:hover,
+.terrainVideo .circle:focus-visible {
+  background: var(--lime);
+  color: var(--ink);
+}
+.terrainVideo:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--lime);
+  transform-origin: left;
+  transform: scaleX(var(--elapsed, 0));
+}
+.terrainVideo span {
+  position: absolute;
+  bottom: 22px;
+  right: 8px;
+  background: #000b;
+  color: white;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+.terrainCopy {
+  display: block;
+  padding: 18px 3px 5px;
+}
+.terrainCopy:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+.terrainCopy:hover {
+  opacity: 1;
+}
+.terrainCopy svg {
+  transition: transform 0.2s;
+}
+.terrainCopy:hover svg {
+  transform: translate(3px, -3px);
+}
+.terrainCopy h3 {
+  font-size: clamp(32px, 3.1vw, 56px);
+}
+.terrainCopy p {
+  margin: 8px 0 4px;
+  text-wrap: pretty;
+}
+.terrains article:has(.terrainCopy:hover) video {
+  transform: scale(1.045);
+}
+.moreRides {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  border-block: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 8px 0;
+}
+.moreRides a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  font-weight: 800;
+}
+@media (max-width: 950px) {
+  html {
+    scroll-padding-top: 70px;
+  }
+  .terrainVideo {
+    aspect-ratio: 1;
+  }
+  .terrains p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .terrains {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .terrainVideo {
+    aspect-ratio: 1.92;
+  }
+  .terrain .sectionTitle {
+    margin-bottom: 20px;
+  }
+  .terrain .sectionTitle h2 {
+    font-size: clamp(26px, 8vw, 40px);
+  }
+  .terrain .under {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .terrainCopy {
+    padding-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .terrainCopy strong {
+    grid-area: 1/2;
+    font-size: 14px;
+  }
+  .terrainCopy p {
+    grid-column: 1/-1;
+    margin: 5px 0 0;
+  }
+  .terrainCopy .between {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .terrainCopy svg {
+    width: 19px;
+  }
+  .moreRides {
+    font-size: 13px;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .studioStage {
+    padding-top: 62px;
+    min-height: 590px;
+  }
+}
+@media (max-height: 660px) {
+  .bikeStudio {
+    height: auto;
+  }
+  .studioStage {
+    position: relative;
+    padding-block: 40px;
+  }
+}
+
+.jumpTerrain {
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+#films {
+  scroll-margin-top: 18px;
+}
+.terrainCopy:focus-visible {
+  outline: none;
+}
+.terrainCopy:focus-visible:after {
+  outline: 3px solid #2373ca;
+  outline-offset: 4px;
+}
+@media (max-height: 660px) and (max-width: 760px) {
+  .heroInner {
+    padding-top: 69px;
+  }
+  .rideSwitch {
+    bottom: 80px;
+  }
+  .hero h1 {
+    font-size: min(21vw, 74px);
+  }
+  .heroBottom {
+    bottom: 9px;
+  }
+  .hero .row {
+    gap: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .rideSwitch button {
+    width: 31%;
+  }
+  .rideSwitch span {
+    font-size: 8.75px;
+    letter-spacing: -0.02em;
+  }
+  .hero .btn {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .hero .btn svg {
+    width: 16px;
+  }
+}
