@@ -1,0 +1,94 @@
+2026-12-18 17:14:46 IST
+[WebServer] ⚠ Warning: Next.js ignored package-lock.json in [repo] because it would include your home directory ([repo]/.data/regression).
+[WebServer]  To use this directory, set `outputFileTracingRoot` in your Next.js config.
+[WebServer] 
+
+Running 2 tests using 1 worker
+
+  ✘  1 logs/regression/purchase.spec.ts:98:1 › DEF-01: stale full form after a partial sale cannot restore even one unit (243ms)
+  ✘  2 logs/regression/purchase.spec.ts:136:1 › DEF-02: depleting M invalidates a Finder link even with a conflicting available variant (209ms)
+
+
+  1) logs/regression/purchase.spec.ts:98:1 › DEF-01: stale full form after a partial sale cannot restore even one unit 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 409
+    Received: 200
+
+      114 |       variants: rows.map(({ size, stock }) => ({ size, stock })),
+      115 |     });
+    > 116 |     expect.soft(res.status()).toBe(409);
+          |                               ^
+      117 |     await checkStock();
+      118 |     const page = async () =>
+      119 |       textOnly(await (await request.get("/product/5")).text());
+        at [repo]/.data/regression/before/logs/regression/purchase.spec.ts:116:31
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -10,11 +10,11 @@
+          "stock": 3,
+        },
+        Object {
+          "size": "M",
+          "sold": 1,
+    -     "stock": 3,
+    +     "stock": 4,
+        },
+        Object {
+          "size": "L",
+          "sold": 0,
+          "stock": 5,
+
+      79 |         sold,
+      80 |       })),
+    > 81 |     ).toEqual(expected);
+         |       ^
+      82 |   await checkStock();
+      83 |   return {
+      84 |     rows,
+        at checkStock ([repo]/.data/regression/before/logs/regression/purchase.spec.ts:81:7)
+        at [repo]/.data/regression/before/logs/regression/purchase.spec.ts:117:5
+
+    Error Context: results-purchase/logs-regression-purchase-D-8f08c-annot-restore-even-one-unit/error-context.md
+
+  2) logs/regression/purchase.spec.ts:136:1 › DEF-02: depleting M invalidates a Finder link even with a conflicting available variant 
+
+    Error: expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "aria-pressed=\"true\""
+    Received string:        "><button class=\"pill selected\" aria-pressed=\"true\">XS</button><button class=\"pill \" aria-pressed=\"false\">S</button><button class=\"pill \" aria-pressed=\"false\" disabled=\"\">M</button><button class=\"pill \" aria-pressed=\"false\">L</button><button class=\"pill \" aria-pressed=\"false\">XL</button>"
+
+      148 |     expect(html).toContain("Suggested frame: M · Sold out");
+      149 |     const sizes = html.split('class="row sizeChoice"')[1].split("</div>")[0];
+    > 150 |     expect.soft(sizes).not.toContain('aria-pressed="true"');
+          |                            ^
+      151 |     expect(sizes).toMatch(/<button[^>]*disabled[^>]*>M<\/button>/);
+      152 |     const action = html
+      153 |       .split('class="row sizeChoice"')[1]
+        at [repo]/.data/regression/before/logs/regression/purchase.spec.ts:150:28
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /<button[^>]*disabled/
+    Received string:  "<button class=\"btn lime\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shopping-bag\" aria-hidden=\"true\"><path d=\"M16 10a4 4 0 0 1-8 0\"></path><path d=\"M3.103 6.034h17.794\"></path><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"></path></svg> Add to cart"
+
+      154 |       .split("</div>")[1]
+      155 |       .split("</button>")[0];
+    > 156 |     expect(action).toMatch(/<button[^>]*disabled/);
+          |                    ^
+      157 |     expect(action).toContain("Choose a size");
+      158 |     const deliberate = await read("variant=" + xs.id);
+      159 |     expect(deliberate).toMatch(/aria-pressed="true"[^>]*>XS<\/button>/);
+        at [repo]/.data/regression/before/logs/regression/purchase.spec.ts:156:20
+
+    Error Context: results-purchase/logs-regression-purchase-D-4636b-nflicting-available-variant/error-context.md
+
+  2 failed
+    logs/regression/purchase.spec.ts:98:1 › DEF-01: stale full form after a partial sale cannot restore even one unit 
+    logs/regression/purchase.spec.ts:136:1 › DEF-02: depleting M invalidates a Finder link even with a conflicting available variant 
+exit 1

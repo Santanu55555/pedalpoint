@@ -1,0 +1,14 @@
+[WebServer] ⚠ Warning: Next.js ignored package-lock.json in [repository] because it would include your home directory (.data/phase3).
+[WebServer]  To use this directory, set `outputFileTracingRoot` in your Next.js config.
+[WebServer] 
+
+Running 6 tests using 1 worker
+
+  ✓  1 tests/store.spec.ts:30:1 › catalog, sizing and in-stock matches (94ms)
+  ✓  2 tests/store.spec.ts:53:1 › protected pages, export permissions and admin checks (66ms)
+  ✓  3 tests/store.spec.ts:63:1 › empty cart and unavailable quantities rejected (45ms)
+  ✓  4 tests/store.spec.ts:70:1 › helmet variant retained across login and mixed cart blocked outside area (94ms)
+  ✓  5 tests/store.spec.ts:86:1 › checkout is atomic, isolated and cannot be double charged (159ms)
+  ✓  6 tests/store.spec.ts:145:1 › admin adds, edits and lists a cycle and manages delivery (79ms)
+
+  6 passed (2.3s)

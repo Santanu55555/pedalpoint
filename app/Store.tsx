@@ -214,6 +214,7 @@ export default function Store({
   view: string;
   id: number;
 }) {
+  const routeParams = useSearchParams();
   const router = useRouter(),
     [loading, setLoading] = useState(false),
     [pending, transition] = useTransition();
@@ -306,7 +307,10 @@ export default function Store({
             {view === "shop" ? (
               <Shop />
             ) : view === "product" ? (
-              <Detail p={d.products.find((p) => p.id === id)!} />
+              <Detail
+                key={routeParams.toString()}
+                p={d.products.find((p) => p.id === id)!}
+              />
             ) : view === "finder" ? (
               <Finder />
             ) : view === "compare" ? (
@@ -807,29 +811,31 @@ function Finder() {
 function Detail({ p }: { p: Product }) {
   const { d, auth, run, busy } = useShop();
   const params = useSearchParams();
-  const requested = params.get("frame");
-  const selection = p.variants.find(
-    (v) => v.id === Number(params.get("variant")),
-  );
-
-  const matched = p.variants.find((v) => v.size === requested);
-  const [chosen, select] = useState(
-    selection?.id ||
-      matched?.id ||
-      p.variants.find((v) => v.stock)?.id ||
-      p.variants[0].id,
-  );
-  const variant = p.variants.find((v) => v.id === chosen)!;
+  const requested = p.gears ? params.get("frame") : null;
+  const [chosen, select] = useState<number | null>(() => {
+    const initial =
+      requested !== null
+        ? p.variants.find((v) => v.size === requested)
+        : params.has("variant")
+          ? p.variants.find((v) => v.id === Number(params.get("variant")))
+          : p.variants.find((v) => v.stock);
+    return initial?.stock ? initial.id : null;
+  });
+  const variant = p.variants.find((v) => v.id === chosen && v.stock > 0);
   const [cm, height] = useState(""),
     [pin, code] = useState("");
+  const size = cm ? fit(d.fits, +cm) : requested;
+  const suggestion = p.variants.find((v) => v.size === size);
+  const hasStock = p.variants.some((v) => v.stock > 0);
+  // After an explicit alternative choice, preserve that choice across login.
   const returnPath =
     "/product/" +
     p.id +
     "?variant=" +
-    variant.id +
-    (matched ? "&frame=" + encodeURIComponent(matched.size) : "");
-  const size = cm ? fit(d.fits, +cm) : matched?.size;
-  const suggestion = p.variants.find((v) => v.size === size);
+    variant?.id +
+    (size && size === variant?.size
+      ? "&frame=" + encodeURIComponent(size)
+      : "");
   return (
     <>
       <Link className="under back" href={"/shop?type=" + p.category}>
@@ -864,20 +870,20 @@ function Detail({ p }: { p: Product }) {
                     const v = p.variants.find(
                       (v) => v.size === fit(d.fits, +e.target.value),
                     );
-                    if (v?.stock) select(v.id);
+                    select(v?.stock ? v.id : null);
                   }}
                 />
               </label>
-              {(cm || matched) && (
-                <strong>
+              {(cm || requested !== null) && (
+                <strong role="status">
                   {size
                     ? "Suggested frame: " +
                       size +
                       (!suggestion
-                        ? " · Try a different bike"
+                        ? " · Not offered on this bike"
                         : !suggestion.stock
                           ? " · Sold out"
-                          : "")
+                          : " · In stock")
                     : "Enter 90–205 cm"}
                 </strong>
               )}
@@ -886,14 +892,18 @@ function Detail({ p }: { p: Product }) {
           <div className="sizeLabel">
             <b>{p.gears ? "Frame size" : "Size"}</b>
             <span role="status">
-              {variant.size} · {variant.stock} in stock
+              {variant
+                ? variant.size + " · " + variant.stock + " in stock"
+                : hasStock
+                  ? "Choose an available size"
+                  : "All sizes sold out"}
             </span>
           </div>
           <div className="row sizeChoice">
             {p.variants.map((v) => (
               <button
-                className={"pill " + (chosen === v.id ? "selected" : "")}
-                aria-pressed={v.id === chosen}
+                className={"pill " + (variant?.id === v.id ? "selected" : "")}
+                aria-pressed={v.id === variant?.id}
                 disabled={!v.stock}
                 key={v.id}
                 onClick={() => select(v.id)}
@@ -904,8 +914,9 @@ function Detail({ p }: { p: Product }) {
           </div>
           <button
             className="btn lime"
-            disabled={!variant.stock || busy}
+            disabled={!variant || busy}
             onClick={() =>
+              variant &&
               auth(returnPath) &&
               run(
                 "cart",
@@ -918,8 +929,10 @@ function Detail({ p }: { p: Product }) {
             <ShoppingBag />{" "}
             {busy
               ? "Updating…"
-              : !variant.stock
-                ? "Out of stock"
+              : !variant
+                ? hasStock
+                  ? "Choose a size"
+                  : "Out of stock"
                 : "Add to cart"}
           </button>
           {!d.user && (
@@ -1648,7 +1661,17 @@ function Editor({
             price: +f.price,
             gears: +f.gears || 0,
             photo: image,
-            variants: sizes.map((size) => ({ size, stock: +f[size] })),
+            ...(p
+              ? {
+                  stockChanges: p.variants
+                    .filter((v) => +f[v.size] !== v.stock)
+                    .map((v) => ({
+                      size: v.size,
+                      stock: +f[v.size],
+                      version: v.stockVersion,
+                    })),
+                }
+              : { variants: sizes.map((size) => ({ size, stock: +f[size] })) }),
           },
           () => {
             notify("Product saved");
@@ -1719,6 +1742,11 @@ function Editor({
             />
           </label>
           <b>Stock by size</b>
+          {p && (
+            <p className="fine">
+              Only quantities you change will update inventory.
+            </p>
+          )}
           <div className="row sizes">
             {sizes.map((s, i) => (
               <label key={s}>

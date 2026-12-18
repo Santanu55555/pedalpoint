@@ -121,6 +121,7 @@ create table if not exists fits(low int,high int,size text primary key);
 create table if not exists pins(pin text primary key);
 create table if not exists products(id serial primary key, name text not null,category text not null,price integer check(price>0),gears int,photo int,description text);
 create table if not exists variants(id serial primary key,product integer references products(id),size text,stock integer not null check(stock>=0),unique(product,size));
+alter table variants add column if not exists stock_version integer not null default 0;
 create table if not exists cart(userid integer references users(id),variant integer references variants(id),qty int check(qty between 1 and 10),primary key(userid,variant));
 create table if not exists saved(userid integer references users(id),product integer references products(id),primary key(userid,product));
 create table if not exists orders(id serial primary key,userid integer references users(id),address text,pin text,total integer,service boolean,created timestamptz default now());
@@ -145,7 +146,7 @@ export async function current(q: Query) {
 }
 export async function catalog(q: Query) {
   return q<Product>(`select p.*,
-   (select jsonb_agg(jsonb_build_object('id',id,'size',size,'stock',stock) order by id) from variants where product=p.id) variants,
+   (select jsonb_agg(jsonb_build_object('id',id,'size',size,'stock',stock,'stockVersion',stock_version) order by id) from variants where product=p.id) variants,
    coalesce((select round(avg(rating),1)::float from reviews where product=p.id),0) rating,
    (select count(*)::int from reviews where product=p.id) count
    from products p order by p.id`);

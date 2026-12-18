@@ -1,0 +1,12 @@
+2026-12-18 17:14:49 IST
+[WebServer] ⚠ Warning: Next.js ignored package-lock.json in [repo] because it would include your home directory ([repo]/.data/regression).
+[WebServer]  To use this directory, set `outputFileTracingRoot` in your Next.js config.
+[WebServer] 
+
+Running 2 tests using 1 worker
+
+  ✓  1 logs/regression/purchase.spec.ts:98:1 › DEF-01: stale full form after a partial sale cannot restore even one unit (283ms)
+  ✓  2 logs/regression/purchase.spec.ts:136:1 › DEF-02: depleting M invalidates a Finder link even with a conflicting available variant (182ms)
+
+  2 passed (2.1s)
+exit 0

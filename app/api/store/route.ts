@@ -215,10 +215,10 @@ export async function POST(req: NextRequest) {
             [id, l.category, uid, l.price * l.qty + extra],
           );
           check(l.stock >= l.qty, l.name + " has insufficient stock.", 409);
-          await tx("update variants set stock=stock-$1 where id=$2", [
-            l.qty,
-            l.variant,
-          ]);
+          await tx(
+            "update variants set stock=stock-$1,stock_version=stock_version+1 where id=$2",
+            [l.qty, l.variant],
+          );
           await tx("insert into items values($1,$2,$3,$4,$5,$6)", [
             id,
             l.product,
@@ -274,7 +274,18 @@ export async function POST(req: NextRequest) {
                 }),
               )
               .min(1)
-              .max(10),
+              .max(10)
+              .optional(),
+            stockChanges: z
+              .array(
+                z.object({
+                  size: label,
+                  stock: z.number().int().min(0).max(9999),
+                  version: z.number().int().nonnegative().max(2147483647),
+                }),
+              )
+              .max(10)
+              .default([]),
           })
           .parse(b);
         check(
@@ -283,7 +294,14 @@ export async function POST(req: NextRequest) {
           "Choose a photo and valid gears.",
         );
         check(
-          new Set(p.variants.map((v) => v.size)).size === p.variants.length,
+          p.id
+            ? !p.variants || !p.stockChanges.length
+            : p.variants && !p.stockChanges.length,
+          "Use initial quantities for new products and versioned adjustments for edits.",
+        );
+        const quantities = p.variants ?? p.stockChanges;
+        check(
+          new Set(quantities.map((v) => v.size)).size === quantities.length,
           "Sizes must be unique.",
         );
         await transaction(async (tx) => {
@@ -305,11 +323,40 @@ export async function POST(req: NextRequest) {
                 args,
               );
           check(row, "Invalid product.");
-          for (const v of p.variants)
-            await tx(
-              "insert into variants(product,size,stock) values($1,$2,$3) on conflict(product,size) do update set stock=excluded.stock",
+          if (!p.id) {
+            for (const v of p.variants!)
+              await tx(
+                "insert into variants(product,size,stock) values($1,$2,$3)",
+                [row.id, v.size, v.stock],
+              );
+            return;
+          }
+          // Older clients submit a full snapshot. Never apply unversioned stock
+          // edits, even when the rest of the product is valid.
+          for (const v of p.variants ?? []) {
+            const [same] = await tx(
+              "select id from variants where product=$1 and size=$2 and stock=$3",
               [row.id, v.size, v.stock],
             );
+            check(
+              same,
+              "Inventory differs from this form. Nothing saved. Reload the page and review stock.",
+              409,
+            );
+          }
+          for (const v of p.stockChanges) {
+            const [updated] = await tx(
+              "update variants set stock=$1, stock_version=stock_version+1 where product=$2 and size=$3 and stock_version=$4 returning id",
+              [v.stock, row.id, v.size, v.version],
+            );
+            check(
+              updated,
+              "Stock changed for size " +
+                v.size +
+                ". Nothing saved. Reload the page and review the latest quantities.",
+              409,
+            );
+          }
         });
       } else throw new Invalid("Unknown action.");
     }

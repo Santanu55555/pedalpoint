@@ -1,0 +1,25 @@
+{
+  "source": "Codex read_thread",
+  "thread": "01a284f5-97ae-7060-a6dd-40a5b1611b5c",
+  "turn": "01a2850e-3329-7d43-a61a-6e2e5d65df26",
+  "started": "2026-12-17T23:00:30+05:30",
+  "completed": "2026-12-17T23:00:50+05:30",
+  "status": "completed",
+  "scope": "All available user and assistant messages in this turn",
+  "messages": [
+    {
+      "role": "user",
+      "text": "does laude Code session exports includes time stamp\n"
+    },
+    {
+      "role": "assistant",
+      "phase": "commentary",
+      "text": "I’ll check Anthropic’s documentation for what `/export` includes and how it differs from the saved session history."
+    },
+    {
+      "role": "assistant",
+      "phase": "final_answer",
+      "text": "**Claude Code records timestamps internally.**\n\n- **`/export`** produces a plain-text conversation. Anthropic’s documentation doesn't guarantee visible timestamps for each message. [Official documentation](https://code.claude.com/docs/en/commands)\n- **Internal session logs (`.jsonl`)** contain timestamps for individual messages. [Claude Code issue tracker](https://github.com/anthropics/claude-code/issues/91401)\n\nFor your Masai evaluation, they specifically requested `/export` files. They haven't explicitly required timestamps in the brief you shared.\n\nHowever, replaying prompts today would create new sessions with today's actual timestamps."
+    }
+  ]
+}

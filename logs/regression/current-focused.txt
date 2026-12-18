@@ -1,0 +1,21 @@
+2026-12-18 17:14:52 IST
+[WebServer] ⚠ Warning: Next.js ignored package-lock.json in [repo] because it would include your home directory ([repo]/.data/regression).
+[WebServer]  To use this directory, set `outputFileTracingRoot` in your Next.js config.
+[WebServer] 
+
+Running 11 tests using 1 worker
+
+  ✓   1 logs/phase3/conflicts.spec.ts:30:1 › same-size conflict rolls back metadata and all other sizes, then fresh adjustment succeeds (126ms)
+  ✓   2 logs/phase3/conflicts.spec.ts:54:1 › simultaneous admin saves from one version permit one writer (85ms)
+  ✓   3 logs/phase3/conflicts.spec.ts:74:1 › reject missing version and duplicate or unknown sizes (51ms)
+  ✓   4 logs/phase3/conflicts.spec.ts:84:1 › direct frame link overrides conflicting variant, including a size not offered (45ms)
+  ✓   5 logs/verification/phase2.spec.ts:51:1 › frame edges and offline finder including no match (89ms)
+  ✓   6 logs/verification/phase2.spec.ts:94:1 › exact helmet M survives login, mixed cart blocked, gear alone ships (174ms)
+  ✓   7 logs/verification/phase2.spec.ts:126:1 › two accounts compete for the last unit (121ms)
+  ✓   8 logs/verification/phase2.spec.ts:157:1 › unavailable M from finder must not select another frame on server render (47ms)
+  ✓   9 logs/verification/phase2.spec.ts:183:1 › stale description edit must preserve the completed sale (99ms)
+  ✓  10 logs/verification/phase2.spec.ts:238:1 › typed 170 cm must clear an existing XS selection when M is sold out (2ms)
+  ✓  11 logs/verification/phase2.spec.ts:285:1 › starter data has required bike attributes, gear and sizes (5ms)
+
+  11 passed (2.5s)
+exit 0

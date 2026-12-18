@@ -1,5 +1,9 @@
 # PedalPoint
 
+[Live store](https://pedalpoint.webyor.com) · [Architecture](docs/architecture-review.md) · [Requirements and gaps](docs/requirements.md) · [Codex records](logs/README.md)
+
+The live deployment uses Vercel and Neon PostgreSQL (`https://pedalpoint.webyor.com`). On 18 December 2026 [Safari private browsing checks](logs/safari-production.md) confirmed public access, search, comparison, frame sizing and mobile navigation, and post-deploy checks on the updated Phase 3 release confirmed the Neon `stock_version` migration, unavailable-frame selection clearing (`DEF-02`), protected route redirects and export access gates. Live authenticated transactions, admin mutations, external AI and geolocation remain unverified in production.
+
 A bicycle storefront for Indian riders, with a companion restock planner in Stratiq. Choose a bike by fit, budget and riding style, check delivery and complete a simulated purchase. The admin can inspect sales and export demand by size without sharing customer details.
 
 **Portfolio demo** Built with Codex. Checkout simulates payment. The public source includes sample products and media credits. Local credentials and database files are excluded.
@@ -41,25 +45,21 @@ Deploy Stratiq's client separately with its existing backend and credentials. Se
 
 ## Local verification
 
-Playwright API tests use an isolated in-memory database. Build first, then run the following commands. The Chromium journey also needs a local browser installation.
-
-```sh
-npx playwright test tests/store.spec.ts
-npx playwright install chromium
-npm test
-```
+18 December 2026 · Fresh isolated Next.js build, in-memory PGlite and Playwright request clients. Browser-based verification used Safari only. See [Phase 3 results](logs/phase3/README.md) and [prior failures](logs/verification/README.md). The results below refer to local checks.
 
 | Check | Result |
 |---|---|
-| 35 listings and two eligible matches at 170 cm, with M carried into the listing | Pass |
-| Anonymous cart access redirects and shoppers cannot use admin actions or exports | Pass |
-| Empty cart and excessive quantities blocked | Pass |
-| Sized helmet persists after signing in again | Pass |
-| Unsupported pincode blocks mixed carts | Pass |
-| Incorrect total rejected and concurrent checkout creates one order | Pass |
-| Only the purchased variant loses stock and order details stay private | Pass |
-| Buyer review allowed and non-buyer review blocked | Pass |
-| Admin adds and edits a bike and updates served pincodes | Pass |
-| Test export loads in Stratiq and a longer lead time changes suggested quantities | Pass |
+| 20 bicycles, 15 gear items and 116 size variants | Pass |
+| 170 cm maps to M, boundary checks and offline recommendations work | Pass |
+| Anonymous cart redirects and unauthorized admin mutations are denied | Pass |
+| Empty checkout and excessive quantity are blocked | Pass |
+| Aero Shell M persists across login and only its size loses stock | Pass |
+| Unsupported delivery blocks mixed carts and permits gear alone | Pass |
+| Two customers competing for one unit produce one sale | Pass |
+| Admin creates a cycle visible in the store, edits it and changes delivery coverage | Pass |
+| A stale description edit preserves stock after a sale | Pass |
+| Entering 170 cm with sold-out M clears the previous XS selection | Pass |
 
-The six grouped API tests passed. A separate in-app browser checkout confirmed ₹27,389 including assembly. The two terrain checks and checkout journey need a Playwright browser. The macOS sandbox blocked Chromium before those tests could start. The in-app browser was used to check single-video playback, off-screen pausing, mobile navigation, Bike Finder focus and simulated checkout. Hosted PostgreSQL, external AI, live geolocation and public deployments remain unverified.
+Phase 3 fixed both earlier failures (`DEF-01` stale stock overwrites and `DEF-02` unavailable frame retention), passed all 19 isolated local API/regression checks and local Safari interaction checks, and was deployed to Vercel (`https://pedalpoint.webyor.com`) with the Neon `stock_version` column migration verified live via read-only SSR/route checks (35 catalog cards with `stockVersion`, `/product/4?frame=M&variant=16` clearing conflicting selection and showing `Choose an available size`, `307` redirects on `/cart` and `/admin`, and `403` on `/api/ride-signals` and `/api/stratiq`). Live authenticated checkout/concurrency, live admin mutations, external Gemini AI (`GEMINI_API_KEY` not set on host) and live geolocation remain unverified in production.
+
+The original README recorded earlier local checks and a blocked Chromium run. Those historical results are separate from this run. Development and review used Codex. Gemini is optional at runtime. CLAUDE.md was prepared after development. Available transcripts and missing sessions are described in the [archive](logs/README.md).

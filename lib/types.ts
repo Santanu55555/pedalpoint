@@ -1,6 +1,11 @@
 export const bikes = ["Road", "Mountain", "Hybrid", "Kids"];
 export const categories = [...bikes, "Helmets", "Accessories"];
-export type Variant = { id: number; size: string; stock: number };
+export type Variant = {
+  id: number;
+  size: string;
+  stock: number;
+  stockVersion: number;
+};
 export type Product = {
   id: number;
   name: string;

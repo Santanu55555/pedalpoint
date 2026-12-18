@@ -1,0 +1,51 @@
+
+Running 7 tests using 1 worker
+
+  ✓  1 logs/verification/phase2.spec.ts:51:1 › frame edges and offline finder including no match (173ms)
+  ✓  2 logs/verification/phase2.spec.ts:94:1 › exact helmet M survives login, mixed cart blocked, gear alone ships (187ms)
+  ✓  3 logs/verification/phase2.spec.ts:126:1 › two accounts compete for the last unit (127ms)
+  ✓  4 logs/verification/phase2.spec.ts:157:1 › unavailable M from finder must not select another frame on server render (48ms)
+  ✘  5 logs/verification/phase2.spec.ts:182:1 › stale description edit must preserve the completed sale (88ms)
+  ✘  6 logs/verification/phase2.spec.ts:217:1 › typed 170 cm must clear an existing XS selection when M is sold out (4ms)
+  ✓  7 logs/verification/phase2.spec.ts:264:1 › starter data has required bike attributes, gear and sizes (10ms)
+
+
+  1) logs/verification/phase2.spec.ts:182:1 › stale description edit must preserve the completed sale 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      207 |     });
+      208 |     expect([200, 409]).toContain(res.status());
+    > 209 |     expect(await read()).toBe(0);
+          |                          ^
+      210 |   } finally {
+      211 |     await b.dispose();
+      212 |   }
+        at logs/verification/phase2.spec.ts:209:26
+
+    Error Context: .data/phase2/focused/phase2-stale-description-e-a252d-preserve-the-completed-sale/error-context.md
+
+  2) logs/verification/phase2.spec.ts:217:1 › typed 170 cm must clear an existing XS selection when M is sold out 
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not 1
+
+      257 |   );
+      258 |   change({ target: { value: "170" } });
+    > 259 |   expect(chosen).not.toBe(1);
+          |                      ^
+      260 | });
+      261 |
+      262 | import { products, options } from "../../lib/seed";
+        at logs/verification/phase2.spec.ts:259:22
+
+    Error Context: .data/phase2/focused/phase2-typed-170-cm-must-c-7eee5-election-when-M-is-sold-out/error-context.md
+
+  2 failed
+    logs/verification/phase2.spec.ts:182:1 › stale description edit must preserve the completed sale 
+    logs/verification/phase2.spec.ts:217:1 › typed 170 cm must clear an existing XS selection when M is sold out 
+  5 passed (2.9s)

@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 tests/store.spec.ts:30:1 › catalog, sizing and in-stock matches (105ms)
+  ✓  2 tests/store.spec.ts:53:1 › protected pages, export permissions and admin checks (73ms)
+  ✓  3 tests/store.spec.ts:63:1 › empty cart and unavailable quantities rejected (50ms)
+  ✓  4 tests/store.spec.ts:70:1 › helmet variant retained across login and mixed cart blocked outside area (100ms)
+  ✓  5 tests/store.spec.ts:86:1 › checkout is atomic, isolated and cannot be double charged (158ms)
+  ✓  6 tests/store.spec.ts:145:1 › admin adds, edits and lists a cycle and manages delivery (75ms)
+
+  6 passed (2.4s)
