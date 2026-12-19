@@ -92,11 +92,11 @@ export async function POST(req: NextRequest) {
         id = user.id;
       }
       const token = randomBytes(32).toString("hex");
-      await q("delete from sessions where expires<now()");
-      await q("insert into sessions(token,userid) values($1,$2)", [
-        digest(token),
-        id,
-      ]);
+      await q(
+        `with expired as (delete from sessions where expires<now())
+        insert into sessions(token,userid) values($1,$2)`,
+        [digest(token), id],
+      );
       return session(token);
     }
     if (action === "logout") {
@@ -149,14 +149,15 @@ export async function POST(req: NextRequest) {
             qty <= v.stock && qty <= 10,
             "Quantity exceeds available stock or the limit of 10.",
           );
-          if (delta > 0)
-            await tx(
-              "insert into interest(source,userid) select category,$1 from products join variants on products.id=product where variants.id=$2 on conflict do nothing",
-              [uid, variant],
-            );
           await tx(
-            "insert into cart values($1,$2,$3) on conflict(userid,variant) do update set qty=excluded.qty",
-            [uid, variant, qty],
+            `with interest_added as (
+              insert into interest(source,userid)
+              select category,$1 from products join variants on products.id=product
+              where variants.id=$2 and $4::boolean on conflict do nothing
+            )
+            insert into cart values($1,$2,$3)
+            on conflict(userid,variant) do update set qty=excluded.qty`,
+            [uid, variant, qty, delta > 0],
           );
         }
       });
@@ -202,33 +203,42 @@ export async function POST(req: NextRequest) {
           "Your cart changed. Refresh and review the total.",
           409,
         );
+        // The rows above are locked. Batch the writes regardless of cart
+        // length and assign assembly to the first bike exactly once.
+        const assembly = service ? lines.find((line) => line.gears) : null;
+        const items = lines.map((line) => {
+          check(
+            line.stock >= line.qty,
+            line.name + " has insufficient stock.",
+            409,
+          );
+          return {
+            ...line,
+            revenue: line.price * line.qty + (line === assembly ? 399 : 0),
+          };
+        });
         const [{ id }] = await tx<{ id: number }>(
           "insert into orders(userid,address,pin,total,service) values ($1,$2,$3,$4,$5) returning id",
           [uid, address, pin, total, service],
         );
-        let fee = service ? 399 : 0;
-        for (const l of lines) {
-          const extra = l.gears ? fee : 0;
-          fee -= extra;
-          await tx(
-            "insert into sales(orderid,source,userid,revenue) values($1,$2,$3,$4)",
-            [id, l.category, uid, l.price * l.qty + extra],
-          );
-          check(l.stock >= l.qty, l.name + " has insufficient stock.", 409);
-          await tx(
-            "update variants set stock=stock-$1,stock_version=stock_version+1 where id=$2",
-            [l.qty, l.variant],
-          );
-          await tx("insert into items values($1,$2,$3,$4,$5,$6)", [
-            id,
-            l.product,
-            l.name,
-            l.price,
-            l.size,
-            l.qty,
-          ]);
-        }
-        await tx("delete from cart where userid=$1", [uid]);
+        await tx(
+          `with lines as (
+            select * from jsonb_to_recordset($1::text::jsonb) as l(
+              variant int, product int, qty int, name text, price int, size text, category text, revenue int
+            )
+          ), recorded as (
+            insert into sales(orderid,source,userid,revenue)
+            select $2,category,$3,revenue from lines
+          ), purchased as (
+            insert into items(orderid,product,name,price,size,qty)
+            select $2,product,name,price,size,qty from lines
+          ), deducted as (
+            update variants v set stock=v.stock-l.qty, stock_version=v.stock_version+1
+            from lines l where v.id=l.variant
+          )
+          delete from cart where userid=$3`,
+          [JSON.stringify(items), id, uid],
+        );
         return id;
       });
       return NextResponse.json({ order });

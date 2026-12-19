@@ -47,7 +47,7 @@ import { Hero, Gallery } from "./Gallery";
 
 type Result = {
   order?: number;
-  matches?: { id: number; reason: string }[];
+  matches?: { id: number; reason: string; product: Product }[];
   ai?: boolean;
 };
 type Context = {
@@ -765,10 +765,7 @@ function Finder() {
                 <div className="grid two">
                   {result.matches.map((m) => (
                     <div key={m.id}>
-                      <Card
-                        frame={size}
-                        p={d.products.find((p) => p.id === m.id)!}
-                      />
+                      <Card frame={size} p={m.product} />
                       <p>{m.reason}</p>
                     </div>
                   ))}

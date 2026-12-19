@@ -1,8 +1,8 @@
 import { db, current } from "../../../lib/db";
 export async function GET() {
-  const { q } = await db();
-  if (!(await current(q))?.admin)
+  if (!(await current())?.admin)
     return new Response("Admin only", { status: 403 });
+  const { q } = await db();
   const rows = await q<{
     day: string;
     source: string;

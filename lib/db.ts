@@ -1,8 +1,7 @@
-import { PGlite } from "@electric-sql/pglite";
 import postgres from "postgres";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { categories, Customer, Data, Product, Order, Review } from "./types";
+import { categories, Customer, Data } from "./types";
 import { products, sizes, pins, options } from "./seed";
 import { cookies } from "next/headers";
 import path from "node:path";
@@ -18,7 +17,10 @@ type Store = {
 };
 const cache = globalThis as typeof globalThis & { pedal?: Promise<Store> };
 export function db() {
-  return (cache.pedal ??= connect());
+  return (cache.pedal ??= connect().catch((error) => {
+    delete cache.pedal;
+    throw error;
+  }));
 }
 export const digest = (s: string) =>
   createHash("sha256").update(s).digest("hex");
@@ -35,11 +37,14 @@ export async function matches(raw: string, encoded: string) {
 }
 async function connect(): Promise<Store> {
   let store: Store;
+  const email = process.env.PP_ADMIN_EMAIL?.trim().toLowerCase(),
+    pass = process.env.PP_ADMIN_PASSWORD;
+  const bootstrapAdmin = email && pass && pass.length >= 12 ? email : null;
   if (process.env.DATABASE_URL && process.env.PP_TEST !== "yes") {
     const sql = postgres(process.env.DATABASE_URL, {
       max: 3,
       prepare: false,
-      idle_timeout: 15,
+      idle_timeout: 60,
     });
     const wrap =
       (s: typeof sql | postgres.TransactionSql): Query =>
@@ -50,6 +55,24 @@ async function connect(): Promise<Store> {
       transaction: async <T>(fn: (q: Query) => Promise<T>) =>
         (await sql.begin((tx) => fn(wrap(tx)))) as T,
     };
+    // Check the current migration and seed in one read. Existing stores
+    // must not take an advisory lock or run DDL on every cold start.
+    try {
+      const [state] = await store.q<{ ready: boolean }>(
+        `select exists(select from products)
+           and exists(select from pg_attribute where attrelid=to_regclass('variants')
+                      and attname='stock_version' and not attisdropped)
+           and ($1::text is null or exists(select from users where email=$1)) as ready`,
+        [bootstrapAdmin],
+      );
+      if (state.ready) return store;
+    } catch (error) {
+      // A new database has no products/users tables yet.
+      if ((error as { code?: string }).code !== "42P01") {
+        await sql.end();
+        throw error;
+      }
+    }
   } else {
     if (process.env.VERCEL)
       throw Error("Provision PostgreSQL and set DATABASE_URL");
@@ -62,6 +85,7 @@ async function connect(): Promise<Store> {
           : "shop",
     );
     fs.mkdirSync(dir, { recursive: true });
+    const { PGlite } = await import("@electric-sql/pglite");
     const local = new PGlite(process.env.PP_TEST === "yes" ? "memory://" : dir);
     await local.waitReady;
     store = {
@@ -98,17 +122,14 @@ async function connect(): Promise<Store> {
           );
       }
     }
-    const email = process.env.PP_ADMIN_EMAIL?.trim().toLowerCase(),
-      pass = process.env.PP_ADMIN_PASSWORD;
     if (
-      email &&
+      bootstrapAdmin &&
       pass &&
-      pass.length >= 12 &&
-      !(await q("select id from users where email=$1", [email])).length
+      !(await q("select id from users where email=$1", [bootstrapAdmin])).length
     ) {
       await q(
         "insert into users(name,email,hash,admin) values('Store admin',$1,$2,true) on conflict do nothing",
-        [email, await password(pass)],
+        [bootstrapAdmin, await password(pass)],
       );
     }
   });
@@ -132,9 +153,10 @@ create table if not exists interest(day date default (now() at time zone 'Asia/K
 create table if not exists sales(orderid integer references orders(id),source text,userid integer references users(id),revenue integer,created timestamptz default now());
 create table if not exists attempts(key text primary key,hits integer,expires timestamptz);
 `;
-export async function current(q: Query) {
+export async function current(q?: Query) {
   const token = (await cookies()).get("pedal")?.value;
   if (!token) return null;
+  q ??= (await db()).q;
   return (
     (
       await q<Customer>(
@@ -144,25 +166,44 @@ export async function current(q: Query) {
     )[0] || null
   );
 }
-export async function catalog(q: Query) {
-  return q<Product>(`select p.*,
-   (select jsonb_agg(jsonb_build_object('id',id,'size',size,'stock',stock,'stockVersion',stock_version) order by id) from variants where product=p.id) variants,
-   coalesce((select round(avg(rating),1)::float from reviews where product=p.id),0) rating,
-   (select count(*)::int from reviews where product=p.id) count
-   from products p order by p.id`);
+// Only static SQL fragments go into these queries. Bind request data separately.
+export const productFields = `p.*,
+  (select jsonb_agg(jsonb_build_object('id',id,'size',size,'stock',stock,'stockVersion',stock_version)
+                    order by id) from variants where product=p.id) variants,
+  coalesce((select round(avg(rating),1)::float from reviews where product=p.id),0) rating,
+  (select count(*)::int from reviews where product=p.id) count`;
+
+function productFilter(view: string) {
+  switch (view) {
+    case "home":
+    case "shop":
+    case "admin":
+      return "true";
+    case "compare":
+      return "p.gears > 0";
+    case "product":
+      return "p.id=args.target";
+    case "cart":
+    case "checkout":
+      return "p.id in (select v.product from cart c join variants v on c.variant=v.id where c.userid=args.shopper)";
+    case "saved":
+      return "p.id in (select product from saved where userid=args.shopper)";
+    default:
+      return null;
+  }
 }
+
+// One statement gives the page a consistent snapshot without serial network
+// round trips for variants, reviews, inventory, and the shopper's own data.
 export async function loadData(
   view: string,
   id: number,
   user: Customer | null,
 ): Promise<Data> {
-  const { q } = await db();
   const data: Data = {
-    products: await catalog(q),
-    pins: (await q<{ pin: string }>("select pin from pins order by pin")).map(
-      (x) => x.pin,
-    ),
-    fits: await q("select * from fits order by low"),
+    products: [],
+    pins: [],
+    fits: [],
     user,
     cart: [],
     saved: [],
@@ -171,51 +212,49 @@ export async function loadData(
     summary: null,
     canReview: false,
   };
+  const fields: string[] = [];
+  const filter = productFilter(view);
+  if (filter)
+    fields.push(`array(select row_to_json(product) from
+    (select ${productFields} from products p where ${filter} order by p.id) product) products`);
+  if (["product", "checkout", "admin"].includes(view))
+    fields.push("array(select pin from pins order by pin) pins");
+  if (view === "product" || view === "finder")
+    fields.push("array(select row_to_json(f) from fits f order by low) fits");
   if (view === "product") {
-    data.reviews = await q<Review>(
-      "select name,body,rating from reviews join users on users.id=userid where product=$1 order by created desc",
-      [id],
+    fields.push(
+      `array(select json_build_object('name',name,'body',body,'rating',rating)
+             from reviews join users on users.id=userid where product=args.target order by created desc) reviews`,
+      `(select summary from summaries where product=args.target
+        and n=(select count(*) from reviews where product=args.target)) summary`,
     );
-    data.summary =
-      (
-        await q<{ summary: Data["summary"] }>(
-          "select summary from summaries where product=$1 and n=$2",
-          [id, data.reviews.length],
-        )
-      )[0]?.summary || null;
-    data.canReview =
-      !!user &&
-      !!(
-        await q(
-          "select 1 from items join orders on orders.id=orderid where product=$1 and userid=$2",
-          [id, user.id],
-        )
-      ).length &&
-      !(
-        await q("select 1 from reviews where product=$1 and userid=$2", [
-          id,
-          user.id,
-        ])
-      ).length;
+    if (user)
+      fields.push(`(exists(select from items join orders on orders.id=orderid
+      where product=args.target and userid=args.shopper) and not exists(
+      select from reviews where product=args.target and userid=args.shopper)) as "canReview"`);
   }
   if (user) {
-    data.cart = await q(
-      "select variant,qty from cart where userid=$1 order by variant",
-      [user.id],
+    fields.push(
+      `array(select json_build_object('variant',variant,'qty',qty)
+             from cart where userid=args.shopper order by variant) cart`,
+      "array(select product from saved where userid=args.shopper) saved",
     );
-    data.saved = (
-      await q<{ product: number }>(
-        "select product from saved where userid=$1",
-        [user.id],
-      )
-    ).map((x) => x.product);
     const admin = view === "admin" && user.admin;
-    if (admin || view === "orders")
-      data.orders = await q<Order>(
-        `select id,total,created::text,service,address,pin,
-  (select jsonb_agg(jsonb_build_object('name',name,'qty',qty,'price',price,'size',size)) from items where orderid=o.id) items from orders o ${admin ? "" : "where userid=$1"} order by id desc`,
-        admin ? [] : [user.id],
-      );
+    if (admin || view === "orders") {
+      fields.push(`array(select row_to_json(receipt) from (
+        select id,total,created::text,service,address,pin,
+          (select jsonb_agg(jsonb_build_object('name',name,'qty',qty,'price',price,'size',size))
+           from items where orderid=o.id) items
+        from orders o ${admin ? "" : "where userid=args.shopper and (args.target=0 or id=args.target)"} order by id desc
+      ) receipt) orders`);
+    }
   }
-  return data;
+  if (!fields.length) return data;
+  const { q } = await db();
+  const [page] = await q<{ payload: Partial<Data> }>(
+    `select row_to_json(page) as payload from (values ($1::int,$2::int)) as args(target,shopper)
+     cross join lateral (select ${fields.join(",\n")}) page`,
+    [id, user?.id ?? null],
+  );
+  return { ...data, ...page.payload };
 }

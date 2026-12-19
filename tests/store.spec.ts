@@ -167,3 +167,105 @@ test("admin adds, edits and lists a cycle and manages delivery", async ({
     (await api(r, "pin", { pin: "555555", remove: true })).ok(),
   ).toBeTruthy();
 });
+
+test("page payloads only include the products needed for that view", async ({
+  request: r,
+}) => {
+  for (const path of ["/login", "/signup", "/finder"]) {
+    const page = await r.get(path);
+    expect(page.ok()).toBeTruthy();
+    expect(await page.text()).not.toContain("Apex R1");
+  }
+  const detail = await (await r.get("/product/1")).text();
+  expect(detail).toContain("Apex R1");
+  expect(detail).not.toContain("Ridge 29");
+  await signup(r);
+  await api(r, "save", { id: 2, saved: true });
+  const saved = await (await r.get("/saved")).text();
+  expect(saved).toContain("Ridge 29");
+  expect(saved).not.toContain("Apex R1");
+  const compare = await (await r.get("/compare")).text();
+  expect(compare).toContain("Ridge 29");
+  expect(compare).not.toContain("Aero Shell");
+});
+
+test("finder returns renderable bikes with the requested frame in stock", async ({
+  request: r,
+}) => {
+  const response = await api(r, "recommend", {
+    cm: 170,
+    budget: 30000,
+    use: "Road",
+  });
+  const { matches } = await response.json();
+  expect(matches).toHaveLength(2);
+  for (const { id, product } of matches) {
+    expect(product.id).toBe(id);
+    expect(product.category).toBe("Road");
+    expect(product.price).toBeLessThanOrEqual(30000);
+    expect(
+      product.variants.find((v: { size: string }) => v.size === "M").stock,
+    ).toBeGreaterThan(0);
+  }
+});
+
+test("mixed checkout batches stock and sales, charging assembly once", async ({
+  request: r,
+  playwright,
+  baseURL,
+}) => {
+  const manager = await playwright.request.newContext({ baseURL });
+  try {
+    await admin(manager);
+    const inventory = async () =>
+      (await (await manager.get("/api/ride-signals")).json()).variants;
+    const revenue = async () =>
+      (await (await manager.get("/api/stratiq")).text())
+        .trim()
+        .split(/\r?\n/)
+        .slice(1)
+        .reduce((sum, line) => sum + Number(line.split(",").at(-1)), 0);
+    const before = await inventory(),
+      start = await revenue();
+    await signup(r);
+    const cart = [
+      [2, 1],
+      [7, 2],
+      [87, 1],
+    ];
+    for (const [variant, delta] of cart)
+      expect((await api(r, "cart", { variant, delta })).ok()).toBeTruthy();
+    const html = await (await r.get("/checkout")).text();
+    expect(html).toContain("560001");
+    expect(html).toContain("Ridge 29");
+    expect(html).not.toContain("Metro Shift");
+    const expected = 26990 + 2 * 23490 + 2490 + 399;
+    const res = await api(r, "checkout", {
+      ...purchase,
+      expected,
+      service: true,
+    });
+    expect(res.ok()).toBeTruthy();
+    const { order } = await res.json();
+    const receipt = await (await r.get("/orders/" + order)).text();
+    for (const name of ["Apex R1", "Ridge 29", "Aero Shell"])
+      expect(receipt).toContain(name);
+    expect(await (await r.get("/cart")).text()).toContain(
+      "Your cart is empty.",
+    );
+    const after = await inventory();
+    for (const [variant, qty] of cart) {
+      const original = before.find((v: { id: number }) => v.id === variant);
+      expect(after.find((v: { id: number }) => v.id === variant)).toMatchObject(
+        {
+          stock: original.stock - qty,
+          sold: original.sold + qty,
+        },
+      );
+    }
+    expect((await revenue()) - start).toBe(expected);
+    expect(await (await manager.get("/admin")).text()).toContain("Apex R1");
+  } finally {
+    await manager.dispose();
+  }
+});

@@ -1,4 +1,4 @@
-import { current, db, loadData } from "../../lib/db";
+import { current, loadData } from "../../lib/db";
 import { redirect, notFound } from "next/navigation";
 import Store from "../Store";
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default async function Page({
     ].includes(view)
   )
     notFound();
-  const user = await current((await db()).q);
+  const user = await current();
   if (
     !user &&
     ["cart", "checkout", "orders", "saved", "admin", "account"].includes(view)

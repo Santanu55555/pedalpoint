@@ -1,8 +1,8 @@
 import { db, current } from "../../../lib/db";
 export async function GET() {
-  const { q } = await db();
-  if (!(await current(q))?.admin)
+  if (!(await current())?.admin)
     return new Response("Admin only", { status: 403 });
+  const { q } = await db();
   const variants =
     await q(`select v.id,p.name,p.category,p.price,v.size,v.stock,
    coalesce((select sum(qty)::int from cart where variant=v.id),0) as carts,

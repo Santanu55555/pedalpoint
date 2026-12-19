@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { catalog, Query } from "./db";
-import { Fit, fit } from "./types";
+import { productFields, Query } from "./db";
+import { Product } from "./types";
 
 async function generate<T>(prompt: string, schema: z.ZodType<T>) {
   const key = process.env.GEMINI_API_KEY,
@@ -42,7 +42,6 @@ export async function recommend(
   budget: number,
   use: string,
 ) {
-  const size = fit(await q<Fit>("select * from fits"), cm);
   const profile: Record<string, string> = {
     Hybrid:
       "hybrid city commuter upright commute streets urban comfortable errands",
@@ -50,12 +49,16 @@ export async function recommend(
     Mountain: "mountain trails technical loose climbs forest tracks tyre dirt",
     Kids: "kids small riders balance learning first park",
   };
-  const bikes = (await catalog(q)).filter(
-    (p) =>
-      p.gears &&
-      p.price <= budget &&
-      p.variants.some((v) => v.size === size && v.stock > 0),
+  const rows = await q<Product & { frame: string }>(
+    `select ${productFields}, f.size as frame from products p
+     join fits f on $1::float >= f.low and $1::float < f.high
+     where p.gears > 0 and p.price <= $2 and exists (
+       select from variants v where v.product=p.id and v.size=f.size and v.stock>0
+     ) order by p.id`,
+    [cm, budget],
   );
+  const size = rows[0]?.frame;
+  const bikes = rows.map(({ frame, ...product }) => product);
   const docs = bikes.map((p) =>
     words(p.category + " " + p.category + " " + p.description),
   );
@@ -112,14 +115,19 @@ export async function recommend(
     new Set(result.map((x) => x.id)).size === result.length &&
     result.every((x) => input.some((p) => p.id === x.id))
   )
-    return { matches: result, ai: true };
-  return {
-    matches: ranked
-      .slice(0, 2)
-      .map((p) => ({
-        id: p.id,
-        reason: p.description + " Available in " + size + ".",
+    return {
+      matches: result.map((match) => ({
+        ...match,
+        product: ranked.find((p) => p.id === match.id)!,
       })),
+      ai: true,
+    };
+  return {
+    matches: ranked.slice(0, 2).map((p) => ({
+      id: p.id,
+      product: p,
+      reason: p.description + " Available in " + size + ".",
+    })),
     ai: false,
   };
 }
