@@ -54,9 +54,11 @@ test("protected pages, export permissions and admin checks", async ({
   request: r,
 }) => {
   expect((await r.get("/cart", { maxRedirects: 0 })).status()).toBe(307);
-  expect((await r.get("/api/stratiq")).status()).toBe(403);
+  expect((await r.get("/api/stratiq")).status()).toBe(401);
+  expect((await r.get("/api/ride-signals")).status()).toBe(401);
   await signup(r);
   expect((await api(r, "pin", { pin: "555555" })).status()).toBe(403);
+  expect((await r.get("/api/stratiq")).status()).toBe(403);
   expect((await r.get("/api/ride-signals")).status()).toBe(403);
   expect(await (await r.get("/admin")).text()).not.toContain("Add product");
 });
