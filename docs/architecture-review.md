@@ -1,6 +1,6 @@
 # PedalPoint architecture review
 
-> **Phase 3 update, 18 December** — Both risks described in the historical review below were fixed and [verified locally](../logs/phase3/README.md), then deployed to Vercel and Neon (`https://pedalpoint.webyor.com`) with read-only live checks confirming the `stock_version` column migration, `DEF-02` unavailable-frame handling, auth redirects and export guards. Live authenticated purchase/admin/AI flows remain pending production verification.
+> **Current status** — Both risks described in the historical review below were fixed in Phase 3 and [verified locally](../logs/phase3/README.md), then deployed to Vercel and Neon (`https://pedalpoint.webyor.com`, functions in `bom1::sin1`). Export endpoints return `401` when signed out and `403` for non-admin shoppers, CSP/`Permissions-Policy`/`Referrer-Policy` headers and per-route `generateMetadata()` canonicals are active, and `tests/qa-unit.test.mjs` exercises the real API/SQL handlers against in-memory PGlite. Live authenticated purchase/admin/AI flows and physical iPhone verification remain pending.
 
 18 December 2026 · Post-development assessment by Codex for Santanu Mohapatra
 

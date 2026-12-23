@@ -41,7 +41,9 @@ Three-bike comparison, wishlist, a scroll-driven 3D bike studio and on-demand te
 
 ## Deployment
 
-Deploy Stratiq's client separately with its existing backend and credentials. Set NEXT_PUBLIC_STRATIQ_URL to the Stratiq origin before building PedalPoint. Use a dedicated managed PostgreSQL connection for PedalPoint, such as a Supabase pooled URL. Set admin secrets on the host, never in Git. PGlite is local only. Verify the public deployment in a private window and repeat the checks below.
+Deploy Stratiq's client separately with its existing backend and credentials. Set `NEXT_PUBLIC_STRATIQ_URL` to the Stratiq origin before building PedalPoint. Use a dedicated managed PostgreSQL connection for PedalPoint (e.g., Neon or Supabase pooled URL) and run Vercel functions in a nearby region (`bom1`/`sin1` alongside Neon Singapore). Set admin secrets on the host, never in Git. PGlite is local only.
+
+Production responses include `Content-Security-Policy`, `Permissions-Policy` (`geolocation=(self)`), and `Referrer-Policy: strict-origin-when-cross-origin` headers. Export endpoints (`/api/ride-signals`, `/api/stratiq`) return `401` for signed-out requests and `403` for non-admin shoppers. Per-route `generateMetadata()` exports canonical URLs and `openGraph.url` (omitting transient query params), alongside `app/robots.ts`, `app/sitemap.ts`, `app/not-found.tsx`, `app/error.tsx`, and `public/og-preview.jpg`. Verify the public deployment in a private window and repeat the checks below.
 
 ## Local verification
 
@@ -60,6 +62,6 @@ Deploy Stratiq's client separately with its existing backend and credentials. Se
 | A stale description edit preserves stock after a sale | Pass |
 | Entering 170 cm with sold-out M clears the previous XS selection | Pass |
 
-Phase 3 fixed both earlier failures (`DEF-01` stale stock overwrites and `DEF-02` unavailable frame retention), passed all 19 isolated local API/regression checks and local Safari interaction checks, and was deployed to Vercel (`https://pedalpoint.webyor.com`) with the Neon `stock_version` column migration verified live via read-only SSR/route checks (35 catalog cards with `stockVersion`, `/product/4?frame=M&variant=16` clearing conflicting selection and showing `Choose an available size`, `307` redirects on `/cart` and `/admin`, and `403` on `/api/ride-signals` and `/api/stratiq`). Live authenticated checkout/concurrency, live admin mutations, external Gemini AI (`GEMINI_API_KEY` not set on host) and live geolocation remain unverified in production.
+Phase 3 fixed both earlier failures (`DEF-01` stale stock overwrites and `DEF-02` unavailable frame retention) and passed all 19 isolated local API/regression checks and local Safari interaction checks. A browser-free unit/integration suite (`tests/qa-unit.test.mjs`) also exercises the real TypeScript libraries and API handlers against in-memory PGlite, covering fit rules, catalog seed invariants, scrypt/SHA-256 auth, advisor ranking, CSRF, rate limiting, mixed-cart checkout, `stock_version` conflicts, verified reviews, `401`/`403` export guards, and per-route metadata. Live authenticated checkout/admin mutations, external Gemini AI (`GEMINI_API_KEY` not set on host), live geolocation, and physical iPhone Safari verification remain pending in production.
 
 The original README recorded earlier local checks and a blocked Chromium run. Those historical results are separate from this run. Development and review used Codex. Gemini is optional at runtime. CLAUDE.md was prepared after development. Available transcripts and missing sessions are described in the [archive](logs/README.md).
